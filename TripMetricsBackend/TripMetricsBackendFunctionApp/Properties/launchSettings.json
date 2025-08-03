@@ -1,0 +1,8 @@
+{
+  "profiles": {
+    "TripMetricsFunctionApp": {
+      "commandName": "Project",
+      "commandLineArgs": "--port 7298"
+    }
+  }
+}

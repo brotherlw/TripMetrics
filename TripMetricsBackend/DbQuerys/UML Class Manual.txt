@@ -1,0 +1,483 @@
+This document provides a complete, structured summary of all classes, interfaces, models, DTOs, and Azure Functions in the project, including their relationships, properties, methods, and locations. Use this as a direct input for UML diagram generation.
+
+---
+
+## 1. Models
+
+### 1.1. `TripMetricsBackendFunctionApp.Models.User`
+- **File:** `Models/User.cs`
+- **Access:** public
+- **Base:** None
+- **Implements:** None
+- **Properties:**
+  - `string U_Id` (public) — Primary Key
+  - `string Name` (public)
+  - `bool IsOnline` (public)
+  - `ICollection<DriverLogbook> DriverLogbooks` (public, [JsonIgnore]) — Navigation
+  - `ICollection<UserAchievement> UserAchievements` (public, [JsonIgnore]) — Navigation
+  - `ICollection<Friendship> FriendshipsAsUser1` (public, [JsonIgnore]) — Navigation
+  - `ICollection<Friendship> FriendshipsAsUser2` (public, [JsonIgnore]) — Navigation
+- **Relationships:**
+  - 1-to-many with `DriverLogbook`, `UserAchievement`, `Friendship`
+  - Used by: `DriverLogbook`, `UserAchievement`, `Friendship`
+
+---
+
+### 1.2. `TripMetricsBackendFunctionApp.Models.DriverLogbook`
+- **File:** `Models/DriverLogbook.cs`
+- **Access:** public
+- **Base:** None
+- **Implements:** None
+- **Properties:**
+  - `int DL_Id` (public) — Primary Key
+  - `string U_Id` (public) — Foreign Key
+  - `User User` (public, [JsonIgnore]) — Navigation
+  - `double DistanceKm` (public)
+  - `DateTime Start_Date_Time` (public)
+  - `DateTime End_Date_Time` (public)
+  - `double TopSpeedKmH` (public)
+  - `ICollection<GPSPosition> GPSPositions` (public, [JsonIgnore]) — Navigation
+- **Relationships:**
+  - Many-to-1 with `User`
+  - 1-to-many with `GPSPosition`
+
+---
+
+### 1.3. `TripMetricsBackendFunctionApp.Models.GPSPosition`
+- **File:** `Models/GPSPosition.cs`
+- **Access:** public
+- **Base:** None
+- **Implements:** None
+- **Properties:**
+  - `int G_Id` (public) — Primary Key
+  - `int DL_Id` (public) — Foreign Key
+  - `DriverLogbook DriverLogbook` (public, [JsonIgnore]) — Navigation
+  - `DateTime Date_Time` (public)
+  - `string GPS_Coordinates` (public)
+- **Relationships:**
+  - Many-to-1 with `DriverLogbook`
+
+---
+
+### 1.4. `TripMetricsBackendFunctionApp.Models.Achievement`
+- **File:** `Models/Achievement.cs`
+- **Access:** public
+- **Base:** None
+- **Implements:** None
+- **Properties:**
+  - `int A_Id` (public)
+  - `string Name` (public)
+  - `string Description` (public)
+  - `DateOnly AchievementStartDate` (public)
+  - `DateOnly AchievementExpirationDate` (public)
+  - `int RequiredTripCount` (public)
+  - `int RequiredConsecutiveDays` (public)
+  - `int RequiredDistanceKm` (public)
+  - `TimeOnly RequiredDriveDuration` (public)
+  - `TimeOnly Daytime_ToDriveIn_Start` (public)
+  - `TimeOnly Daytime_ToDriveIn_End` (public)
+  - `double RequiredTopSpeedKmH` (public)
+  - `double RequiredAverageSpeedKmH` (public)
+  - `RequiredTimeOfDay RequiredTimeOfDay` (public)
+  - `int Category_Id` (public)
+  - `Category Category` (public, [JsonIgnore]) — Navigation
+  - `ICollection<UserAchievement> UserAchievements` (public, [JsonIgnore]) — Navigation
+- **Relationships:**
+  - Many-to-1 with `Category`
+  - 1-to-many with `UserAchievement`
+
+---
+
+### 1.5. `TripMetricsBackendFunctionApp.Models.UserAchievement`
+- **File:** `Models/UserAchievement.cs`
+- **Access:** public
+- **Base:** None
+- **Implements:** None
+- **Properties:**
+  - `string U_Id` (public) — Composite Key
+  - `User User` (public, [JsonIgnore]) — Navigation
+  - `int A_Id` (public) — Composite Key
+  - `Achievement Achievement` (public, [JsonIgnore]) — Navigation
+  - `double AchievementPercentage` (public)
+  - `bool IsDone` (public)
+  - `bool IsLocked` (public)
+- **Relationships:**
+  - Many-to-1 with `User`
+  - Many-to-1 with `Achievement`
+
+---
+
+### 1.6. `TripMetricsBackendFunctionApp.Models.Category`
+- **File:** `Models/Category.cs`
+- **Access:** public
+- **Base:** None
+- **Implements:** None
+- **Properties:**
+  - `int C_Id` (public) — Primary Key
+  - `string Description` (public)
+  - `ICollection<Achievement> Achievements` (public, [JsonIgnore]) — Navigation
+- **Relationships:**
+  - 1-to-many with `Achievement`
+
+---
+
+### 1.7. `TripMetricsBackendFunctionApp.Models.RecurringAchievement`
+- **File:** `Models/RecurringAchievements.cs`
+- **Access:** public
+- **Base:** None
+- **Implements:** None
+- **Properties:**
+  - `int RA_Id` (public) — Primary Key
+  - `int Achievement_Id` (public) — Foreign Key
+  - `Achievement Achievement` (public, [JsonIgnore]) — Navigation
+  - `DateOnly StartDate` (public)
+  - `DateOnly EndDate` (public)
+  - `RecurrenceType Recurrence` (public)
+  - `DateOnly NextOccurrence` (public)
+- **Relationships:**
+  - Many-to-1 with `Achievement`
+
+---
+
+### 1.8. `TripMetricsBackendFunctionApp.Models.DriverStatistics`
+- **File:** `Models/DriverStatistics.cs`
+- **Access:** public
+- **Base:** None
+- **Implements:** None
+- **Properties:**
+  - `string U_Id` (public)
+  - `User User` (public)
+  - `int TotalTrips` (public)
+  - `double TotalDistanceKm` (public)
+  - `double AverageDistancePerTripKm` (public)
+  - `double TotalDrivingHours` (public)
+  - `double AverageSpeedKmH` (public)
+  - `double TopSpeedKmH` (public)
+  - `DateTime? FirstTripDate` (public)
+  - `DateTime? LastTripDate` (public)
+  - `int TotalAchievements` (public)
+- **Relationships:**
+  - Many-to-1 with `User`
+
+---
+
+### 1.9. `TripMetricsBackendFunctionApp.Models.Friendship`
+- **File:** (Referenced in multiple files, e.g., `User.cs`)
+- **Access:** public
+- **Base:** None
+- **Implements:** None
+- **Properties:**
+  - `string User1_Id` (public)
+  - `User User1` (public, [JsonIgnore]) — Navigation
+  - `string User2_Id` (public)
+  - `User User2` (public, [JsonIgnore]) — Navigation
+  - `DateTime CreatedAt` (public)
+  - `string InitiatorId` (public)
+- **Relationships:**
+  - Many-to-1 with `User` (twice)
+
+---
+
+### 1.10. `TripMetricsBackendFunctionApp.Models.FriendshipRequest`
+- **File:** `Models/FriendshipRequest.cs`
+- **Access:** public
+- **Base:** None
+- **Implements:** None
+- **Properties:**
+  - `int Id` (public)
+  - `string RequesterId` (public)
+  - `string ReceiverId` (public)
+  - `FriendshipRequestStatus Status` (public)
+  - `DateTime CreatedAt` (public)
+
+---
+
+### 1.11. `TripMetricsBackendFunctionApp.Models.RecurrenceType` (enum)
+- **File:** `Models/RecurringAchievements.cs`
+- **Access:** public
+- **Values:** Daily, Weekly, Monthly, Yearly
+
+---
+
+### 1.12. `TripMetricsBackendFunctionApp.Models.RequiredTimeOfDay` (enum)
+- **File:** `Models/Achievement.cs`
+- **Access:** public
+- **Values:** None, Morning, Afternoon, Evening, Night
+
+---
+
+### 1.13. `TripMetricsBackendFunctionApp.Models.FriendshipRequestStatus` (enum)
+- **File:** `Models/FriendshipRequest.cs`
+- **Access:** public
+- **Values:** Pending, Accepted, Denied
+
+---
+
+## 2. Interfaces
+
+### 2.1. `TripMetricsBackendFunctionApp.Interfaces.IUserRepository`
+- **File:** `Interfaces/IUserRepository.cs`
+- **Access:** public
+- **Methods:**
+  - `Task<User> GetByIdAsync(string id)`
+  - `Task<IEnumerable<User>> GetAllAsync()`
+  - `Task AddAsync(User user)`
+  - `Task UpdateAsync(User user)`
+  - `Task DeleteAsync(string id)`
+  - `Task SetOnlineStatusAsync(string userId, bool isOnline)`
+  - `Task<int> GetOnlineUserCountAsync()`
+
+---
+
+### 2.2. `TripMetricsBackendFunctionApp.Interfaces.IUserAchievementRepository`
+- **File:** `Interfaces/IUserAchievementRepository.cs`
+- **Access:** public
+- **Methods:**
+  - `Task<UserAchievement> GetByIdsAsync(string userId, int achievementId)`
+  - `Task<IEnumerable<UserAchievement>> GetAllAsync()`
+  - `Task<IEnumerable<UserAchievement>> GetByUserIdAsync(string userId)`
+  - `Task AddAsync(UserAchievement userAchievement)`
+  - `Task AddRangeAsync(IEnumerable<UserAchievement> userAchievements)`
+  - `Task UpdateAsync(UserAchievement userAchievement)`
+  - `Task DeleteAsync(string userId, int achievementId)`
+  - `Task<int> CheckAndCreateAllUserAchievementsAsync()`
+  - `Task<int> CheckAndCreateUserAchievementsAsync(string userId)`
+  - `Task UpdateUserAchievementsProgressAsync(string userId)`
+  - `Task LockExpiredUserAchievementsAsync()`
+
+---
+
+### 2.3. `TripMetricsBackendFunctionApp.Interfaces.IAchievementRepository`
+- **File:** `Interfaces/IAchievementRepository.cs`
+- **Access:** public
+- **Methods:**
+  - `Task<Achievement> GetByIdAsync(int id)`
+  - `Task<IEnumerable<Achievement>> GetAllAsync()`
+  - `Task AddAsync(Achievement achievement)`
+  - `Task AddRangeAsync(IEnumerable<Achievement> achievements)`
+  - `Task UpdateAsync(Achievement achievement)`
+  - `Task DeleteAsync(int id)`
+  - `Task<IEnumerable<Achievement>> GetByCategoryIdAsync(int categorieId)`
+  - `Task<Achievement> GetByNameAsync(string name)`
+  - `Task SetCategoryToNullForAchievementsAsync(int categorieId)`
+
+---
+
+### 2.4. `TripMetricsBackendFunctionApp.Interfaces.ICategoryRepository`
+- **File:** `Interfaces/ICategoryRepository.cs`
+- **Access:** public
+- **Methods:**
+  - `Task<Category> GetByIdAsync(int id)`
+  - `Task<IEnumerable<Category>> GetAllAsync()`
+  - `Task AddAsync(Category categorie)`
+  - `Task AddRangeAsync(IEnumerable<Category> categories)`
+  - `Task UpdateAsync(Category categorie)`
+  - `Task DeleteAsync(int id)`
+  - `Task<Category> GetByDescriptionAsync(string description)`
+
+---
+
+### 2.5. `TripMetricsBackendFunctionApp.Interfaces.IDriverLogbookRepository`
+- **File:** `Interfaces/IDriverLogbookRepository.cs`
+- **Access:** public
+- **Methods:**
+  - `Task<DriverLogbook> GetByIdAsync(int id)`
+  - `Task<IEnumerable<DriverLogbook>> GetByUserIdAsync(string userId)`
+  - `Task AddAsync(DriverLogbook logbook)`
+  - `Task UpdateAsync(DriverLogbook logbook)`
+  - `Task DeleteAsync(int id)`
+
+---
+
+### 2.6. `TripMetricsBackendFunctionApp.Interfaces.IGPSPositionRepository`
+- **File:** `Interfaces/IGPSPositionRepository.cs`
+- **Access:** public
+- **Methods:**
+  - `Task<GPSPosition> GetByIdAsync(int id)`
+  - `Task<IEnumerable<GPSPosition>> GetByLogbookIdAsync(int logbookId)`
+  - `Task<IEnumerable<GPSPosition>> GetByLogbookIdsAsync(IEnumerable<int> logbookIds)`
+  - `Task AddAsync(GPSPosition gpsPosition)`
+  - `Task AddRangeAsync(IEnumerable<GPSPosition> gpsPositions)`
+  - `Task UpdateAsync(GPSPosition gpsPosition)`
+  - `Task DeleteAsync(int id)`
+
+---
+
+### 2.7. `TripMetricsBackendFunctionApp.Interfaces.IDriverStatisticsRepository`
+- **File:** `Interfaces/IDriverStatisticsRepository.cs`
+- **Access:** public
+- **Methods:**
+  - `Task<DriverStatistics> GetByUserIdAsync(string userId)`
+  - `Task<IEnumerable<DriverStatistics>> GetAllAsync()`
+  - `Task AddAsync(DriverStatistics statistics)`
+  - `Task UpdateAsync(DriverStatistics statistics)`
+  - `Task DeleteAsync(string userId)`
+
+---
+
+### 2.8. `TripMetricsBackendFunctionApp.Interfaces.IFriendshipRepository`
+- **File:** `Interfaces/IFriendshipRepository.cs`
+- **Access:** public
+- **Methods:**
+  - `Task<Friendship> GetByIdsAsync(string user1Id, string user2Id)`
+  - `Task<IEnumerable<Friendship>> GetAllAsync()`
+  - `Task<IEnumerable<Friendship>> GetByUserIdAsync(string userId)`
+  - `Task AddAsync(Friendship friendship)`
+  - `Task DeleteAsync(string user1Id, string user2Id)`
+
+---
+
+### 2.9. `TripMetricsBackendFunctionApp.Interfaces.IFriendshipRequestRepository`
+- **File:** `Interfaces/IFriendshipRequestRepository.cs`
+- **Access:** public
+- **Methods:**
+  - `Task AddAsync(FriendshipRequest request)`
+  - `Task<IEnumerable<FriendshipRequest>> GetOpenRequestsForUserAsync(string userId)`
+  - `Task<FriendshipRequest> GetByIdAsync(int id)`
+  - `Task UpdateStatusAsync(int id, FriendshipRequestStatus status)`
+  - `Task<bool> ExistsPendingRequestAsync(string requesterId, string receiverId)`
+  - `Task<IEnumerable<FriendshipRequest>> GetOldRequestsAsync(DateTime cutoff)`
+  - `Task DeleteAsync(int id)`
+  - `Task<IEnumerable<FriendshipRequest>> GetSentRequestsForUserAsync(string userId)`
+
+---
+
+### 2.10. `TripMetricsBackendFunctionApp.Interfaces.IRecurringAchievementRepository`
+- **File:** `Interfaces/IRecurringAchievementRepository.cs`
+- **Access:** public
+- **Methods:**
+  - `Task<RecurringAchievement> GetByIdAsync(int id)`
+  - `Task<IEnumerable<RecurringAchievement>> GetAllAsync()`
+  - `Task AddAsync(RecurringAchievement recurringAchievement)`
+  - `Task AddRangeAsync(IEnumerable<RecurringAchievement> recurringAchievements)`
+  - `Task UpdateAsync(RecurringAchievement recurringAchievement)`
+  - `Task DeleteAsync(int id)`
+  - `Task<IEnumerable<RecurringAchievement>> GetDueAsync(DateOnly fixedDate)`
+
+---
+
+## 3. Azure Functions
+
+### 3.1. `TripMetricsBackendFunctionApp.Functions.UserFunction`
+- **File:** `Functions/UserFunction.cs`
+- **Azure Functions:**
+  - `AddUser` (POST `/users`)
+  - `EditUserName` (PUT `/users/{id}/name`)
+  - `PseudoDeleteUser` (DELETE `/users/{id}`)
+  - `CheckOrCreateUser` (POST `/users/check-or-create`)
+  - `GetAllUsers` (GET `/users`)
+  - `GetUserById` (GET `/users/{id}`)
+  - `SetUserOnlineStatus` (PUT `/users/{id}/online`)
+  - `GetOnlineUserCount` (GET `/users/online/count`)
+- **Dependencies:** `IUserRepository`, `IUserAchievementRepository`
+- **DTOs (private):** `AddUserRequest`, `EditUserNameRequest`, `UserDto`, `SetOnlineStatusRequest`
+
+---
+
+### 3.2. `TripMetricsBackendFunctionApp.Functions.UserAchievementFunction`
+- **File:** `Functions/UserAchievementFunction.cs`
+- **Azure Functions:**
+  - `GetUserAchievements` (GET `/userachievements/{userId}`)
+- **Dependencies:** `IUserAchievementRepository`
+- **DTOs (private):** `UserAchievementDto`
+
+---
+
+### 3.3. `TripMetricsBackendFunctionApp.Functions.DriverLogbookFunction`
+- **File:** `Functions/DriverLogbookFunction.cs`
+- **Azure Functions:**
+  - `AddDriverLogbookWithGPS` (POST `/driverlogbooks`)
+  - `GetDriverLogbooksForUser` (GET `/driverlogbooks/user/{userId}`)
+  - `GetAllGPSPositionsForUser` (GET `/gpspositions/user/{userId}`)
+- **Dependencies:** `IDriverLogbookRepository`, `IUserRepository`, `IDriverStatisticsRepository`, `IGPSPositionRepository`, `IUserAchievementRepository`
+- **DTOs (public):** `DriverLogbookWithGPSInput`, `GPSPositionInput`
+
+---
+
+### 3.4. `TripMetricsBackendFunctionApp.Functions.DriverStatisticsFunction`
+- **File:** `Functions/DriverStatisticsFunction.cs`
+- **Azure Functions:**
+  - `GetDriverStatisticsByUserId` (GET `/driverstatistics/{userId}`)
+  - `GetAllDriverStatistics` (GET `/driverstatistics`)
+- **Dependencies:** `IDriverStatisticsRepository`
+
+---
+
+### 3.5. `TripMetricsBackendFunctionApp.Functions.AchievementCategoryFunction`
+- **File:** `Functions/AchievmentCategoryFunction.cs`
+- **Azure Functions:**
+  - `GetAllAchievements` (GET `/achievements`)
+  - `GetAllCategories` (GET `/categories`)
+  - `GetAchievementsByCategory` (GET `/achievements/category/{categoryId:int}`)
+  - `AddAchievement` (POST `/achievements`)
+  - `AddCategory` (POST `/categories`)
+  - `DeleteCategory` (DELETE `/categories/{id:int}`)
+  - `DeleteAchievement` (DELETE `/achievements/{id:int}`)
+- **Dependencies:** `IAchievementRepository`, `ICategoryRepository`
+- **DTOs (private):** `AddAchievementRequest`
+
+---
+
+### 3.6. `TripMetricsBackendFunctionApp.Functions.CheckAchievementsFunction`
+- **File:** `Functions/CheckAchievementsFunction.cs`
+- **Azure Functions:**
+  - `CheckAchievementsOnceADay` (TimerTrigger, daily)
+  - `CheckUserAchievementsManually` (GET `/CheckUserAchievementsManually/{userId}`)
+  - `CheckAchievementsManually` (GET `/CheckAchievementsManually`)
+- **Dependencies:** `IUserAchievementRepository`, `IRecurringAchievementRepository`, `IAchievementRepository`
+
+---
+
+### 3.7. `TripMetricsBackendFunctionApp.Functions.FriendshipFunction`
+- **File:** `Functions/FriendshipFunction.cs`
+- **Azure Functions:**
+  - `GetFriendship` (GET `/friendships/{user1Tag}/{user2Tag}`)
+  - `AddFriendship` (POST `/friendships`)
+  - `DeleteFriendship` (DELETE `/friendships/{user1Tag}/{user2Tag}`)
+  - `GetUserFriends` (GET `/friends/{userTag}`)
+  - `SendFriendshipRequest` (POST `/friendshiprequests`)
+  - `GetOpenFriendshipRequests` (GET `/friendshiprequests/{userTag}/open`)
+  - `GetSentFriendshipRequests` (GET `/friendshiprequests/{userTag}/sent`)
+  - `AcceptFriendshipRequest` (POST `/friendshiprequests/{requestId}/accept`)
+  - `DenyFriendshipRequest` (POST `/friendshiprequests/{requestId}/deny`)
+  - `BatchAcceptFriendshipRequests` (POST `/friendshiprequests/batch/accept`)
+  - `BatchDenyFriendshipRequests` (POST `/friendshiprequests/batch/deny`)
+- **Dependencies:** `IFriendshipRepository`, `IUserRepository`, `IFriendshipRequestRepository`
+- **DTOs (private):** `FriendDto`, `AddFriendshipRequest`, `FriendshipRequestDto`, `FriendshipRequestStatusDto`, `BatchResultDto`
+
+---
+
+## 4. Relationships (Summary)
+
+- **User**: 1-to-many with `DriverLogbook`, `UserAchievement`, `Friendship`
+- **DriverLogbook**: Many-to-1 with `User`, 1-to-many with `GPSPosition`
+- **GPSPosition**: Many-to-1 with `DriverLogbook`
+- **Achievement**: Many-to-1 with `Category`, 1-to-many with `UserAchievement`
+- **UserAchievement**: Many-to-1 with `User`, Many-to-1 with `Achievement`
+- **Category**: 1-to-many with `Achievement`
+- **RecurringAchievement**: Many-to-1 with `Achievement`
+- **DriverStatistics**: Many-to-1 with `User`
+- **Friendship**: Many-to-1 with `User` (twice, for both users)
+- **FriendshipRequest**: No direct navigation, but links users by ID
+
+---
+
+## 5. DTOs (Used in Function Parameters/Return Types)
+
+- `UserFunction`: `AddUserRequest`, `EditUserNameRequest`, `UserDto`, `SetOnlineStatusRequest`
+- `UserAchievementFunction`: `UserAchievementDto`
+- `DriverLogbookFunction`: `DriverLogbookWithGPSInput`, `GPSPositionInput`
+- `AchievementCategoryFunction`: `AddAchievementRequest`
+- `FriendshipFunction`: `FriendDto`, `AddFriendshipRequest`, `FriendshipRequestDto`, `FriendshipRequestStatusDto`, `BatchResultDto`
+
+---
+
+## 6. Enumerations
+
+- `RequiredTimeOfDay` (None, Morning, Afternoon, Evening, Night)
+- `RecurrenceType` (Daily, Weekly, Monthly, Yearly)
+- `FriendshipRequestStatus` (Pending, Accepted, Denied)
+
+---
+
+**This summary is self-contained and suitable for direct UML class diagram generation.**

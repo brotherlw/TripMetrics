@@ -1,0 +1,185 @@
+trigger:
+- main
+
+parameters:
+  - name: deployToDev
+    displayName: 'Deploy to Development?'
+    type: boolean
+    default: true
+
+  - name: deployToProd
+    displayName: 'Deploy to Production?'
+    type: boolean
+    default: true
+
+variables:
+  azureSubscription: 'subcription-key'
+  functionAppNameDev: 'TripMetricsBackendDev'
+  functionAppNameProd: 'TripMetricsBackendProd'
+  vmImageName: 'windows-latest'
+  workingDirectory: '$(System.DefaultWorkingDirectory)/'
+  repoFunctionAppFolder: 'TripMetricsBackendFunctionApp'
+  repoUnitTestFolder: 'TripMetricsBackend.Tests'
+
+stages:
+
+# --------------------------
+- stage: Build
+  condition: or( eq(${{ parameters.deployToProd }}, true), eq(${{ parameters.deployToDev }}, true))
+  displayName: 'Build stage'
+  jobs:
+  - job: Build
+    displayName: 'Build'
+    pool:
+      vmImage: $(vmImageName)
+    steps:
+    - task: UseDotNet@2
+      displayName: 'Install .NET 9 SDK'
+      inputs:
+        packageType: 'sdk'
+        version: '9.0.x'
+        includePreviewVersions: true
+
+    - task: DotNetCoreCLI@2
+      displayName: 'Restore'
+      inputs:
+        command: 'restore'
+        projects: |
+          $(workingDirectory)/$(repoFunctionAppFolder)/*.csproj
+
+    - task: DotNetCoreCLI@2
+      displayName: 'Build'
+      inputs:
+        command: 'build'
+        projects: |
+          $(workingDirectory)/$(repoFunctionAppFolder)/*.csproj
+        arguments: --output $(System.DefaultWorkingDirectory)/publish_output --configuration Release
+
+    - task: ArchiveFiles@2
+      displayName: 'Archive files'
+      inputs:
+        rootFolderOrFile: '$(System.DefaultWorkingDirectory)/publish_output'
+        includeRootFolder: false
+        archiveType: zip
+        archiveFile: $(Build.ArtifactStagingDirectory)/$(Build.BuildId).zip
+        replaceExistingArchive: true
+
+    - publish: $(Build.ArtifactStagingDirectory)/$(Build.BuildId).zip
+      artifact: drop
+
+# --------------------------
+- stage: Test
+  displayName: 'Run Unit Tests'
+  condition: always()
+  jobs:
+  - job: RunTests
+    displayName: 'Execute xUnit Tests'
+    pool:
+      vmImage: $(vmImageName)
+    steps:
+    - task: UseDotNet@2
+      displayName: 'Install .NET 9 SDK'
+      inputs:
+        packageType: 'sdk'
+        version: '9.0.x'
+        includePreviewVersions: true
+
+    - task: DotNetCoreCLI@2
+      displayName: 'Restore test project'
+      inputs:
+        command: 'restore'
+        projects: |
+          $(workingDirectory)/$(repoUnitTestFolder)/*.csproj
+
+    - task: DotNetCoreCLI@2
+      displayName: 'Build test project'
+      inputs:
+        command: 'build'
+        projects: |
+          $(workingDirectory)/$(repoUnitTestFolder)/*.csproj
+        arguments: --configuration Release
+
+    - task: DotNetCoreCLI@2
+      displayName: 'Run Tests'
+      inputs:
+        command: 'test'
+        projects: |
+          $(workingDirectory)/$(repoUnitTestFolder)/*.csproj
+        arguments: --configuration Release --collect:"XPlat Code Coverage" --logger trx
+        publishTestResults: true
+
+    - task: PublishTestResults@2
+      displayName: 'Publish Test Results'
+      condition: succeededOrFailed()
+      inputs:
+        testResultsFormat: 'VSTest'
+        testResultsFiles: '**/TestResults/*.trx'
+        searchFolder: '$(System.DefaultWorkingDirectory)'
+        failTaskOnFailedTests: true
+
+    - task: PublishCodeCoverageResults@1
+      displayName: 'Publish Code Coverage'
+      inputs:
+        codeCoverageTool: 'Cobertura'
+        summaryFileLocation: '$(System.DefaultWorkingDirectory)/**/coverage.cobertura.xml'
+        reportDirectory: '$(System.DefaultWorkingDirectory)/**/TestResults'
+
+# --------------------------
+- stage: Deploy_Dev
+  condition: and(succeeded(), eq(${{ parameters.deployToDev }}, true))
+  displayName: 'Deploy to Development'
+  dependsOn: Test
+  jobs:
+  - deployment: DeployDev
+    displayName: 'Deploy to Dev Function App'
+    environment: 'development'
+    pool:
+      vmImage: $(vmImageName)
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - task: UseDotNet@2
+            displayName: 'Install .NET 9 SDK (Deploy)'
+            inputs:
+              packageType: 'sdk'
+              version: '9.0.x'
+              includePreviewVersions: true
+
+          - task: AzureFunctionApp@2
+            displayName: 'Deploy to Azure Function App (Dev)'
+            inputs:
+              connectedServiceNameARM: '$(azureSubscription)'
+              appType: functionApp
+              appName: $(functionAppNameDev)
+              package: '$(Pipeline.Workspace)/drop/$(Build.BuildId).zip'
+
+# --------------------------
+- stage: Deploy_Prod
+  condition: and(succeeded(), eq(${{ parameters.deployToProd }}, true))
+  displayName: 'Deploy to Production'
+  dependsOn: Deploy_Dev
+  jobs:
+  - deployment: DeployProd
+    displayName: 'Deploy to Prod Function App'
+    environment: 'production'
+    pool:
+      vmImage: $(vmImageName)
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - task: UseDotNet@2
+            displayName: 'Install .NET 9 SDK (Deploy)'
+            inputs:
+              packageType: 'sdk'
+              version: '9.0.x'
+              includePreviewVersions: true
+
+          - task: AzureFunctionApp@2
+            displayName: 'Deploy to Azure Function App (Prod)'
+            inputs:
+              connectedServiceNameARM: '$(azureSubscription)'
+              appType: functionApp
+              appName: $(functionAppNameProd)
+              package: '$(Pipeline.Workspace)/drop/$(Build.BuildId).zip'
